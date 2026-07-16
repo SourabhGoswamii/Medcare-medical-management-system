@@ -1,10 +1,9 @@
 import DashboardLayout from "@/components/ui/layerouts/dashboardlayerout";
-import { getServerSession } from "next-auth";
+import { auth } from "@/auth";
 import { redirect } from "next/navigation";
-import { authOptions } from "../api/(auth)/auth/[...nextauth]/options";
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
-  const session = await getServerSession(authOptions);
+  const session = await auth();
 
   if (!session) {
     redirect("/signin");

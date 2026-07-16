@@ -2,13 +2,13 @@ import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbconnect';
 import Appointment from '@/models/appointment';
 import UserModel from '@/models/user.model';
-import { getServerSession } from 'next-auth';
+import { auth } from '@/auth';
 import { v4 as uuidv4 } from 'uuid';
 
 // Create appointment
 export async function POST(req: Request) {
     try {
-        const session = await getServerSession();
+        const session = await auth();
         if (!session?.user) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
 // Get appointments
 export async function GET(req: Request) {
     try {
-        const session = await getServerSession();
+        const session = await auth();
         if (!session?.user) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
@@ -99,7 +99,7 @@ export async function GET(req: Request) {
 // Update appointment
 export async function PUT(req: Request) {
     try {
-        const session = await getServerSession();
+        const session = await auth();
         if (!session?.user) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
@@ -141,7 +141,7 @@ export async function PUT(req: Request) {
 // Delete appointment
 export async function DELETE(req: Request) {
     try {
-        const session = await getServerSession();
+        const session = await auth();
         if (!session?.user) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }

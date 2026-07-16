@@ -1,13 +1,12 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
 import dbConnect from "@/lib/dbconnect";
 import UserModel from "@/models/user.model";
 import Appointment from "@/models/appointment";
-import { authOptions } from "../../(auth)/auth/[...nextauth]/options";
+import { auth } from "@/auth";
 
 export async function GET() {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await auth();
 
     if (!session || session.user.role !== "admin") {
       return NextResponse.json(

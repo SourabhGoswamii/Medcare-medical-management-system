@@ -1,17 +1,17 @@
-import { getServerSession } from "next-auth";
+import { auth } from "@/auth";
 import { redirect } from "next/navigation";
-import { authOptions } from "../../(auth)/auth/[...nextauth]/options";
 
 export async function GET() {
     try {
-        const session = await getServerSession(authOptions);
-        
+        const session = await auth();
+
         if (!session?.user?.email) {
             return redirect('/signin');
         }
 
         // Check verification status
-        const verificationResponse = await fetch(`${process.env.NEXTAUTH_URL}/api/isverified?email=${session.user.email}`);
+        const baseUrl = process.env.NEXTAUTH_URL ?? process.env.AUTH_URL ?? "";
+        const verificationResponse = await fetch(`${baseUrl}/api/isverified?email=${session.user.email}`);
         const verificationData = await verificationResponse.json();
 
         if (verificationData.success) {

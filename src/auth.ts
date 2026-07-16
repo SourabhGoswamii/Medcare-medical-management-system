@@ -1,7 +1,13 @@
-import { NextAuthOptions } from "next-auth";
+import NextAuth, { type NextAuthConfig } from "next-auth";
 import type { User as NextAuthUser } from "next-auth";
 import { JWT } from "next-auth/jwt";
 import type { Document } from "mongoose";
+import Credentials from "next-auth/providers/credentials";
+import bcrypt from "bcryptjs";
+import dbConnect from "@/lib/dbconnect";
+import UserModel from "@/models/user.model";
+import Google from "next-auth/providers/google";
+import GitHub from "next-auth/providers/github";
 
 interface UserDocument extends Document {
   _id: string;
@@ -26,15 +32,10 @@ interface ExtendedToken extends JWT {
   uid?: string;
   provider?: string;
 }
-import CredentialsProvider from "next-auth/providers/credentials";
-import bcrypt from "bcryptjs";
-import dbConnect from "@/lib/dbconnect";
-import UserModel from "@/models/user.model";
-import GoogleProvider from "next-auth/providers/google";
-import GitHubProvider from "next-auth/providers/github";
-export const authOptions: NextAuthOptions = {
+
+export const authConfig: NextAuthConfig = {
   providers: [
-    CredentialsProvider({
+    Credentials({
       id: "credentials",
       name: "Credentials",
       credentials: {
@@ -67,44 +68,44 @@ export const authOptions: NextAuthOptions = {
         }
       },
     }),
-    GoogleProvider({
+    Google({
       clientId: process.env.GOOGLE_CLIENT_ID!,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
     }),
-    GitHubProvider({
+    GitHub({
       clientId: process.env.GITHUB_CLIENT_ID!,
-      clientSecret: process.env.GITHUB_CLIENT_SECRET!
+      clientSecret: process.env.GITHUB_CLIENT_SECRET!,
     }),
   ],
   callbacks: {
     async redirect({ url, baseUrl }) {
       // Allows relative URLs
-      if (url.startsWith('/')) {
-        return `${baseUrl}${url}`
+      if (url.startsWith("/")) {
+        return `${baseUrl}${url}`;
       }
       // Allows callback URLs on the same origin
       else if (new URL(url).origin === baseUrl) {
-        return url
+        return url;
       }
-      return baseUrl
+      return baseUrl;
     },
-    
+
     async signIn({ user, account }): Promise<boolean> {
       await dbConnect();
       try {
         if (account?.provider === "google" || account?.provider === "github") {
           let dbUser = await UserModel.findOne({ email: user.email });
-          
+
           if (!dbUser) {
             dbUser = await UserModel.create({
               email: user.email,
               name: user.name,
               role: "user",
               image: user.image,
-              password: bcrypt.hashSync(Math.random().toString(36).slice(-8), 10)
+              password: bcrypt.hashSync(Math.random().toString(36).slice(-8), 10),
             });
           }
-          
+
           // Update user object with database fields
           const dbUserDoc = dbUser as UserDocument;
           user.id = dbUserDoc._id.toString();
@@ -128,7 +129,7 @@ export const authOptions: NextAuthOptions = {
       }
       return token as ExtendedToken;
     },
-    async session({ session, token }: { session: any; token: JWT }) {
+    async session({ session, token }): Promise<any> {
       const extendedToken = token as ExtendedToken;
       if (extendedToken) {
         session.user._id = extendedToken._id;
@@ -142,8 +143,11 @@ export const authOptions: NextAuthOptions = {
   session: {
     strategy: "jwt",
   },
-  secret: process.env.NEXTAUTH_SECRET,
+  secret: process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET,
   pages: {
     signIn: "/signin",
   },
+  trustHost: true,
 };
+
+export const { handlers, auth, signIn, signOut } = NextAuth(authConfig);
