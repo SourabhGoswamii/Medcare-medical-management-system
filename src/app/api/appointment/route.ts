@@ -3,7 +3,7 @@ import dbConnect from '@/lib/dbconnect';
 import Appointment from '@/models/appointment';
 import UserModel from '@/models/user.model';
 import { auth } from '@/auth';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from "crypto";
 
 // Create appointment
 export async function POST(req: Request) {
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
         }
 
         const appointment = await Appointment.create({
-            uid: uuidv4(),
+            uid: randomUUID(),
             type,
             doctorUid,
             patientUid,
